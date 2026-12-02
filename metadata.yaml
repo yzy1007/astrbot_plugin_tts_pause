@@ -1,0 +1,16 @@
+name: astrbot_plugin_tts_pause
+display_name: CosyVoice 停顿修正
+author: yang
+license: MIT
+version: 0.1.0
+repo: "https://github.com/yzy1007/astrbot_plugin_tts_pause"
+description: 在阿里云百炼 CosyVoice 语音合成前，自动把中文逗号/分号补上 SSML 短停顿（默认 180ms），避免模型把逗号前后的字粘连错断（如把“好，地不滑”读成“好地，不滑”）。若 SSML 合成异常会自动回退原文本，不影响正常发声。
+desc: 给百炼 CosyVoice 合成文本的中文逗号/分号补上 SSML 短停顿，修正粘字和错断句。
+help: |
+  无聊天指令。安装重启后自动对所有百炼 CosyVoice 语音生效（包括日常聊天、主动消息和定时早安语音）。
+  工作原理：在 ProviderDashscopeTTSAPI.get_audio 发送文本前，将含中文逗号/分号的文本自动转义并包上 <speak>...</speak>，在逗号/分号后插入 <break time="180ms"/>；若百炼对某条文本返回 SSML 异常，会自动回退原文重试，保证不会哑巴。
+category: AI 增强
+tags:
+  - 语音
+  - TTS
+astrbot_version: ">=4.22.0"
