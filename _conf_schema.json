@@ -1,0 +1,26 @@
+{
+  "enabled": {
+    "description": "启用 CosyVoice 停顿修正",
+    "type": "bool",
+    "default": true,
+    "hint": "开启后在阿里云百炼 CosyVoice 语音合成前，自动为指定标点补充 SSML 短停顿。"
+  },
+  "break_ms": {
+    "description": "停顿时长（毫秒）",
+    "type": "int",
+    "default": 180,
+    "hint": "在标点后插入的短停顿时长，有效范围 50~1000 毫秒；推荐 150~220，默认 180。"
+  },
+  "punctuations": {
+    "description": "触发停顿的标点字符",
+    "type": "string",
+    "default": "，；",
+    "hint": "需要强制补停顿的标点直接连写（如 ，； 或 ，；、）；仅在后面紧跟实质正文时生效。"
+  },
+  "fallback_on_error": {
+    "description": "SSML 异常时自动回退原文重试",
+    "type": "bool",
+    "default": true,
+    "hint": "若部分音色或接口不支持 SSML 导致合成报错，自动去掉 SSML 标签用纯文本重试，防止发不出语音。"
+  }
+}
