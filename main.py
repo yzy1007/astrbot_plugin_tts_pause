@@ -52,9 +52,16 @@ def format_cosyvoice_ssml(
     )
     if not pattern.search(stripped):
         return text
-    escaped = saxutils.escape(stripped)
-    with_breaks = pattern.sub(rf'\1<break time="{break_ms}ms"/>', escaped)
-    return f"<speak>{with_breaks}</speak>"
+    # 先在原文上切分标点位置，再对各文本片段做 XML 转义；
+    # 若先转义再匹配，用户把英文分号 ";" 配进 punctuations 时会误伤 "&amp;" / "&lt;" 等实体。
+    parts: list[str] = []
+    last = 0
+    for match in pattern.finditer(stripped):
+        parts.append(saxutils.escape(stripped[last : match.end(1)]))
+        parts.append(f'<break time="{break_ms}ms"/>')
+        last = match.end()
+    parts.append(saxutils.escape(stripped[last:]))
+    return f"<speak>{''.join(parts)}</speak>"
 
 
 def _read_bool(config: dict | None, key: str, default: bool) -> bool:
@@ -107,13 +114,9 @@ class TtsPausePlugin(Star):
         )
         self._orig_get_audio = orig_get_audio
 
-        enabled = self.enabled
-        break_ms = self.break_ms
-        punctuations = self.punctuations
-        fallback_on_error = self.fallback_on_error
-
         async def _wrapped_get_audio(provider_self: ProviderDashscopeTTSAPI, text: str) -> str:
-            if not enabled:
+            cfg = self.config if isinstance(self.config, dict) else {}
+            if not _read_bool(cfg, "enabled", True):
                 return await orig_get_audio(provider_self, text)
 
             model = ""
@@ -127,7 +130,9 @@ class TtsPausePlugin(Star):
                 return await orig_get_audio(provider_self, text)
 
             ssml_text = format_cosyvoice_ssml(
-                text, break_ms=break_ms, punctuations=punctuations
+                text,
+                break_ms=_read_break_ms(cfg),
+                punctuations=_read_punctuations(cfg),
             )
             if ssml_text == text:
                 return await orig_get_audio(provider_self, text)
@@ -135,7 +140,7 @@ class TtsPausePlugin(Star):
             try:
                 return await orig_get_audio(provider_self, ssml_text)
             except Exception as error:
-                if not fallback_on_error:
+                if not _read_bool(cfg, "fallback_on_error", True):
                     raise
                 logger.warning(
                     "[TtsPause] SSML 合成异常，自动回退纯文本重试 (%s: %s)",
